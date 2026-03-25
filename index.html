@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gianna 英文默書小助手 v16</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;600&display=swap');
+        body { font-family: 'Lexend', sans-serif; background-color: #f0f9ff; }
+        .tab-btn { transition: all 0.3s; white-space: nowrap; }
+        .tab-btn.active { background-color: #3b82f6; color: white; transform: scale(1.05); border-color: #2563eb; }
+        /* 音節顏色樣式 */
+        .syllable-1 { color: #ef4444; font-weight: bold; }
+        .syllable-2 { color: #3b82f6; font-weight: bold; }
+        .syllable-3 { color: #10b981; font-weight: bold; }
+        .syllable-4 { color: #f59e0b; font-weight: bold; }
+        .diff-err { color: #ef4444; text-decoration: underline; font-weight: 800; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-2xl mx-auto bg-white rounded-3xl shadow-2xl overflow-hidden border border-blue-100">
+        <!-- 頂部標題 -->
+        <div class="bg-gradient-to-r from-indigo-500 to-blue-600 p-6 text-white text-center">
+            <h1 class="text-2xl font-bold">Gianna 的默書小助手</h1>
+            <p class="text-sm opacity-90 mt-1">Part B2 純文字語音版 • 獨立版面溫習</p>
+        </div>
+
+        <!-- 功能模式切換 -->
+        <div class="flex bg-blue-50 p-2">
+            <button id="modeLearn" onclick="toggleMainMode('learn')" class="flex-1 py-2 rounded-xl font-bold text-blue-600 bg-white shadow-sm transition-all">📖 溫習模式</button>
+            <button id="modeDict" onclick="toggleMainMode('dict')" class="flex-1 py-2 rounded-xl font-bold text-gray-500 transition-all">✍️ 默書模式</button>
+        </div>
+
+        <!-- 1. 溫習模式 -->
+        <div id="learnContainer" class="p-4">
+            <!-- 分段導航 -->
+            <div class="flex gap-2 mb-6 overflow-x-auto pb-2 scrollbar-hide">
+                <button onclick="showPart('A')" class="part-tab px-4 py-2 rounded-full border-2 border-blue-500 text-blue-600 font-bold tab-btn" id="tabA">Part A</button>
+                <button onclick="showPart('B1')" class="part-tab px-4 py-2 rounded-full border-2 border-blue-500 text-blue-600 font-bold tab-btn" id="tabB1">Part B1</button>
+                <button onclick="showPart('B2')" class="part-tab px-4 py-2 rounded-full border-2 border-blue-500 text-blue-600 font-bold tab-btn" id="tabB2">Part B2</button>
+                <button onclick="showPart('C')" class="part-tab px-4 py-2 rounded-full border-2 border-blue-500 text-blue-600 font-bold tab-btn" id="tabC">Part C</button>
+                <button onclick="showPart('D')" class="part-tab px-4 py-2 rounded-full border-2 border-blue-500 text-blue-600 font-bold tab-btn" id="tabD">Part D</button>
+            </div>
+
+            <!-- 內容顯示區 -->
+            <div id="contentA" class="part-content hidden space-y-4">
+                <div class="grid grid-cols-1 gap-3" id="displayA"></div>
+            </div>
+
+            <div id="contentB1" class="part-content hidden space-y-4">
+                <h4 class="text-blue-600 font-bold mb-2 border-l-4 border-blue-600 pl-2">讀默溫習 (點擊句子播放【包含標點】語音)</h4>
+                <div class="space-y-3" id="displayB1"></div>
+            </div>
+
+            <div id="contentB2" class="part-content hidden space-y-4">
+                <h4 class="text-orange-600 font-bold mb-2 border-l-4 border-orange-600 pl-2">背默溫習 (點擊句子播放【純文字】語音)</h4>
+                <div class="space-y-3" id="displayB2"></div>
+            </div>
+
+            <div id="contentC" class="part-content hidden space-y-4">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-blue-100 text-blue-700">
+                                <th class="p-3 border">Base (只讀這格)</th>
+                                <th class="p-3 border">Past</th>
+                                <th class="p-3 border">Continuous (-ing)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="displayC"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div id="contentD" class="part-content hidden space-y-4">
+                <div class="grid grid-cols-1 gap-3" id="displayD"></div>
+            </div>
+        </div>
+
+        <!-- 2. 默書模式 -->
+        <div id="dictContainer" class="p-6 hidden text-center space-y-6">
+            <div id="dictSetup" class="space-y-4">
+                <h3 class="text-xl font-bold">選擇默書範圍：</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="startDictation('A')" class="p-4 bg-blue-100 rounded-2xl font-bold hover:bg-blue-200">Part A</button>
+                    <div class="flex flex-col gap-2">
+                        <button onclick="startDictation('B1')" class="p-2 bg-yellow-100 rounded-xl font-bold hover:bg-yellow-200 text-sm">Part B1 (讀默)</button>
+                        <button onclick="startDictation('B2')" class="p-2 bg-orange-100 rounded-xl font-bold hover:bg-orange-200 text-sm text-red-600 underline">Part B2 (背默-挑戰無聲)</button>
+                    </div>
+                    <button onclick="startDictation('C')" class="p-4 bg-green-100 rounded-2xl font-bold hover:bg-green-200">Part C</button>
+                    <button onclick="startDictation('D')" class="p-4 bg-purple-100 rounded-2xl font-bold hover:bg-purple-200">Part D</button>
+                </div>
+            </div>
+
+            <div id="dictActive" class="hidden space-y-6">
+                <div class="flex justify-between items-center text-sm text-gray-400">
+                    <span id="dictProgress">0 / 0</span>
+                    <span id="dictTitle" class="font-bold text-blue-500"></span>
+                </div>
+
+                <div class="bg-gray-50 p-6 rounded-3xl border-2 border-dashed border-gray-200 relative">
+                    <button id="dictAudioBtn" onclick="playDictWord()" class="w-16 h-16 bg-white text-blue-500 rounded-full shadow-md flex items-center justify-center mx-auto mb-2 transition-transform active:scale-90">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.383 3.076A1 1 0 0110 4v12a1 1 0 01-1.707.707L4.586 13H3a1 1 0 01-1-1V8a1 1 0 011-1h1.586l3.707-3.707a1 1 0 011.09-.217z" clip-rule="evenodd" /></svg>
+                    </button>
+                    <p id="dictHint" class="text-xs text-gray-400 italic"></p>
+                </div>
+
+                <div class="space-y-3">
+                    <textarea id="dictInput" class="w-full p-4 border-2 border-blue-300 rounded-xl text-center text-xl font-bold focus:outline-none focus:ring-4 focus:ring-blue-100" placeholder="在此輸入..." rows="3"></textarea>
+                    <button id="checkBtn" onclick="checkDictAnswer()" class="w-full bg-indigo-500 text-white p-4 rounded-xl font-bold shadow-md">檢查答案</button>
+                    <button id="nextBtn" onclick="nextQuestion()" class="hidden w-full bg-blue-600 text-white p-4 rounded-xl font-bold shadow-md">下一題 ➔</button>
+                </div>
+                
+                <div id="dictFeedback" class="min-h-[4rem] text-lg"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function colorize(text) {
+            return text
+                .replace(/Once/g, '<span class="syllable-1">On</span><span class="syllable-2">ce</span>')
+                .replace(/upon/g, '<span class="syllable-1">u</span><span class="syllable-2">pon</span>')
+                .replace(/time/g, '<span class="syllable-1">ti</span><span class="syllable-2">me</span>')
+                .replace(/fisherman/g, '<span class="syllable-1">fi</span><span class="syllable-2">sher</span><span class="syllable-3">man</span>')
+                .replace(/suddenly/g, '<span class="syllable-1">sud</span><span class="syllable-2">den</span><span class="syllable-3">ly</span>')
+                .replace(/beautiful/g, '<span class="syllable-1">beau</span><span class="syllable-2">ti</span><span class="syllable-3">ful</span>')
+                .replace(/surprised/g, '<span class="syllable-1">sur</span><span class="syllable-2">pri</span><span class="syllable-3">sed</span>');
+        }
+
+        const wordData = {
+            A: [
+                { raw: "foolish", html: '<span class="syllable-1">foo</span><span class="syllable-2">lish</span>', c: "愚蠢的" },
+                { raw: "clever", html: '<span class="syllable-1">cle</span><span class="syllable-2">ver</span>', c: "聰明的" },
+                { raw: "rich", html: '<span class="syllable-1">rich</span>', c: "富有的" },
+                { raw: "brave", html: '<span class="syllable-1">brave</span>', c: "勇敢的" },
+                { raw: "ugly", html: '<span class="syllable-1">u</span><span class="syllable-2">gly</span>', c: "醜陋的" },
+                { raw: "timid", html: '<span class="syllable-1">ti</span><span class="syllable-2">mid</span>', c: "膽小的" }
+            ],
+            B: [
+                { raw: "Once upon a time,", readPunc: true, type: "dict" },
+                { raw: "a poor fisherman lived with his wife", readPunc: true, type: "dict" },
+                { raw: "in a hut by the sea.", readPunc: true, type: "dict" },
+                { raw: "One day,", readPunc: true, type: "dict" },
+                { raw: "he caught a fish.", readPunc: true, type: "dict" },
+                { raw: "He put it in his bucket", readPunc: true, type: "dict" },
+                { raw: "but suddenly it talked!", readPunc: true, type: "dict" },
+                { raw: "The fisherman was surprised when he went home. 'What a beautiful house!' he said.", readPunc: false, type: "recit" }
+            ],
+            C: [
+                { raw: "find", html: '<span class="syllable-1">find</span>', past: "found", ing: "finding" },
+                { raw: "appear", html: '<span class="syllable-1">ap</span><span class="syllable-2">pear</span>', past: "appeared", ing: "appearing" },
+                { raw: "leave", html: '<span class="syllable-1">leave</span>', past: "left", ing: "leaving" },
+                { raw: "drop", html: '<span class="syllable-1">drop</span>', past: "dropped", ing: "dropping" }
+            ],
+            D: [
+                { raw: "kind-hearted", html: '<span class="syllable-1">kind</span>-<span class="syllable-2">hear</span><span class="syllable-3">ted</span>', c: "善良的" },
+                { raw: "wicked", html: '<span class="syllable-1">wick</span><span class="syllable-2">ed</span>', c: "邪惡的" },
+                { raw: "cruel", html: '<span class="syllable-1">cru</span><span class="syllable-2">el</span>', c: "殘忍的" },
+                { raw: "wise", html: '<span class="syllable-1">wise</span>', c: "明智的" },
+                { raw: "stupid", html: '<span class="syllable-1">stu</span><span class="syllable-2">pid</span>', c: "笨的" },
+                { raw: "scary", html: '<span class="syllable-1">sca</span><span class="syllable-2">ry</span>', c: "可怕的" }
+            ]
+        };
+
+        function initLearnMode() {
+            // Part A
+            document.getElementById('displayA').innerHTML = wordData.A.map(w => `<div class="flex items-center justify-between p-4 bg-white border border-blue-100 rounded-2xl shadow-sm cursor-pointer" onclick="speakWithPunctuation('${w.raw}', true)"><div class="text-2xl">${w.html}</div><div class="text-gray-400">${w.c}</div></div>`).join('');
+            
+            // Part B 分拆
+            const bDict = wordData.B.filter(i => i.type === 'dict');
+            const bRecit = wordData.B.filter(i => i.type === 'recit');
+
+            // B1 讀默版面 - 讀標點
+            document.getElementById('displayB1').innerHTML = bDict.map(w => `
+                <div class="p-4 bg-blue-50 border-blue-200 cursor-pointer hover:bg-blue-100 rounded-xl border-2" onclick="speakWithPunctuation('${w.raw.replace(/'/g, "\\'")}', true)">
+                    <p class="text-xl leading-relaxed">${colorize(w.raw)}</p>
+                </div>`).join('');
+
+            // B2 背默版面 - 只讀文字 (readPunc 設為 false)
+            document.getElementById('displayB2').innerHTML = bRecit.map(w => `
+                <div class="p-4 bg-orange-50 border-orange-200 cursor-pointer hover:bg-orange-100 rounded-xl border-2" onclick="speakWithPunctuation('${w.raw.replace(/'/g, "\\'")}', false)">
+                    <p class="text-xl leading-relaxed">${colorize(w.raw)}</p>
+                    <span class="text-xs text-orange-400 block mt-2 italic">※ 此版面溫習時只讀出純文字內容</span>
+                </div>`).join('');
+
+            // Part C & D
+            document.getElementById('displayC').innerHTML = wordData.C.map(w => `<tr class="hover:bg-blue-50 cursor-pointer" onclick="speakWithPunctuation('${w.raw}', false)"><td class="p-3 border text-lg">${w.html}</td><td class="p-3 border text-lg text-gray-400">${w.past}</td><td class="p-3 border text-lg text-gray-400">${w.ing}</td></tr>`).join('');
+            document.getElementById('displayD').innerHTML = wordData.D.map(w => `<div class="flex items-center justify-between p-4 bg-white border border-purple-100 rounded-2xl shadow-sm cursor-pointer" onclick="speakWithPunctuation('${w.raw}', true)"><div class="text-2xl">${w.html}</div><div class="text-gray-400">${w.c}</div></div>`).join('');
+        }
+
+        function toggleMainMode(mode) {
+            const isLearn = mode === 'learn';
+            document.getElementById('learnContainer').classList.toggle('hidden', !isLearn);
+            document.getElementById('dictContainer').classList.toggle('hidden', isLearn);
+            document.getElementById('modeLearn').className = isLearn ? "flex-1 py-2 rounded-xl font-bold text-blue-600 bg-white shadow-sm" : "flex-1 py-2 rounded-xl font-bold text-gray-500";
+            document.getElementById('modeDict').className = !isLearn ? "flex-1 py-2 rounded-xl font-bold text-blue-600 bg-white shadow-sm" : "flex-1 py-2 rounded-xl font-bold text-gray-500";
+            if (!isLearn) {
+                document.getElementById('dictSetup').classList.remove('hidden');
+                document.getElementById('dictActive').classList.add('hidden');
+            } else {
+                showPart('A'); 
+            }
+        }
+
+        function showPart(p) {
+            const contents = document.querySelectorAll('.part-content');
+            contents.forEach(c => c.classList.add('hidden'));
+            const tabs = document.querySelectorAll('.part-tab');
+            tabs.forEach(t => t.classList.remove('active'));
+            document.getElementById('content' + p).classList.remove('hidden');
+            document.getElementById('tab' + p).classList.add('active');
+        }
+
+        function speakWithPunctuation(text, readPunc) {
+            window.speechSynthesis.cancel();
+            let s = text;
+            if (readPunc) {
+                // 強制讀出標點
+                s = text.replace(/\./g, " full stop ").replace(/,/g, " comma ").replace(/!/g, " exclamation mark ").replace(/'/g, " single quote ");
+            } else {
+                // 只讀文字，移除語音引擎可能讀出的引號
+                s = text.replace(/[‘’'“”"!]/g, " ");
+            }
+            const m = new SpeechSynthesisUtterance(s);
+            m.lang = 'en-US'; m.rate = 0.5;
+            window.speechSynthesis.speak(m);
+        }
+
+        let currentPart='', dictPool=[], dictIdx=0, dictCorrect=0;
+
+        function startDictation(part) {
+            currentPart = part; dictIdx = 0; dictCorrect = 0;
+            if (part === 'B1') {
+                dictPool = wordData.B.filter(i => i.type === 'dict');
+            } else if (part === 'B2') {
+                dictPool = wordData.B.filter(i => i.type === 'recit');
+            } else if (part === 'C') {
+                dictPool = [...wordData.C];
+            } else {
+                dictPool = [...wordData[part]].sort(()=>Math.random()-0.5);
+            }
+            document.getElementById('dictSetup').classList.add('hidden');
+            document.getElementById('dictActive').classList.remove('hidden');
+            document.getElementById('dictTitle').innerText = "默書 " + (part === 'B1' ? 'B1 讀默' : part === 'B2' ? 'B2 背默' : part);
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (dictIdx >= dictPool.length) { showFinalResult(); return; }
+            const item = dictPool[dictIdx];
+            document.getElementById('dictProgress').innerText = `${dictIdx + 1} / ${dictPool.length}`;
+            document.getElementById('dictInput').value = "";
+            document.getElementById('dictFeedback').innerHTML = "";
+            document.getElementById('checkBtn').classList.remove('hidden');
+            document.getElementById('nextBtn').classList.add('hidden');
+            
+            let hint = "聽音默寫 (注意標點)";
+            if (currentPart === 'B2') hint = "【背默挑戰】不再播放語音，請憑記憶默寫全句。";
+            if (currentPart === 'C') hint = "聽 Base Form，填寫三態";
+            document.getElementById('dictHint').innerText = hint;
+            
+            if (currentPart !== 'B2') {
+                playDictWord();
+            }
+        }
+
+        function playDictWord() {
+            if (currentPart === 'B2') {
+                const feedback = document.getElementById('dictFeedback');
+                feedback.innerHTML = "<div class='text-orange-600 text-sm font-bold'>背默測驗中不提供發聲功能。</div>";
+                setTimeout(() => feedback.innerHTML = "", 2000);
+                return;
+            }
+            const item = dictPool[dictIdx];
+            speakWithPunctuation(item.raw, item.readPunc);
+        }
+
+        function getDiffHtml(target, input) {
+            const targetWords = target.split(' ');
+            const inputWords = input.split(' ');
+            return targetWords.map((word, i) => {
+                const cleanT = word.toLowerCase().replace(/[.,!'“”]/g, "");
+                const cleanI = (inputWords[i] || "").toLowerCase().replace(/[.,!'“”]/g, "");
+                if (cleanT === cleanI) return `<span>${word}</span>`;
+                return `<span class="diff-err">${word}</span>`;
+            }).join(' ');
+        }
+
+        function checkDictAnswer() {
+            const item = dictPool[dictIdx];
+            const feedback = document.getElementById('dictFeedback');
+            const userInput = document.getElementById('dictInput').value.trim();
+            let isCorrect = false;
+            let displayTarget = item.raw;
+
+            if (currentPart === 'C') {
+                const targetStr = `${item.raw} ${item.past} ${item.ing}`.toLowerCase();
+                isCorrect = userInput.toLowerCase().replace(/\s+/g, ' ') === targetStr;
+                displayTarget = `${item.raw} ${item.past} ${item.ing}`;
+            } else {
+                const normalize = (s) => s.toLowerCase().replace(/[‘’'“”".,!]/g, "'").trim();
+                isCorrect = normalize(userInput) === normalize(item.raw);
+            }
+
+            if (isCorrect) {
+                feedback.innerHTML = "<div class='text-green-600 font-bold'>🌟 答對了！</div>";
+                dictCorrect++;
+            } else {
+                const diff = (currentPart === 'C') ? displayTarget : getDiffHtml(item.raw, userInput);
+                feedback.innerHTML = `<div class='text-gray-400 text-xs mb-1'>正確答案：</div><div class='text-blue-700 font-bold'>${diff}</div>`;
+            }
+            document.getElementById('checkBtn').classList.add('hidden');
+            document.getElementById('nextBtn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            dictIdx++;
+            loadQuestion();
+        }
+
+        function showFinalResult() {
+            document.getElementById('dictActive').innerHTML = `
+                <div class="py-10 space-y-6 text-center">
+                    <h2 class="text-2xl font-bold">測驗結束！</h2>
+                    <p class="text-6xl font-extrabold text-blue-600">${Math.round((dictCorrect/dictPool.length)*100)}分</p>
+                    <p class="text-gray-500">正確率：${dictCorrect} / ${dictPool.length}</p>
+                    <button onclick="location.reload()" class="bg-blue-500 text-white px-10 py-3 rounded-full font-bold shadow-lg">返回主頁</button>
+                </div>`;
+        }
+
+        window.onload = () => { initLearnMode(); showPart('A'); };
+    </script>
+</body>
+</html>
